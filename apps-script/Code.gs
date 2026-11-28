@@ -1,3 +1,5 @@
+/** @OnlyCurrentDoc */
+
 /**
  * BOAT 26 favourites vote: the storage side.
  *
@@ -7,6 +9,8 @@
  *
  * Ballots live in the "Voters" tab. Settings and the admin key live in
  * Script properties (Project Settings > Script properties).
+ *
+ * @OnlyCurrentDoc (first line) limits the script to this one spreadsheet.
  */
 
 const MAX_PICKS = 10;
