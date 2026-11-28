@@ -264,7 +264,10 @@ async function boot(){
   }
   if(S.adminKey){
     try{ await refreshAdmin(); S.owner=true; S.tab="results"; }
-    catch(e){ if(e.status===401){ S.adminKey=null; lsSet("boat_admin",null); } }
+    catch(e){
+      if(e.status===401){ S.adminKey=null; lsSet("boat_admin",null); S.adminErr="That admin key wasn't accepted. Check ADMIN_KEY in the Apps Script's Script properties and open the admin link again."; }
+      else S.adminErr="Couldn't open the admin view: "+(e.message||"the vote service didn't answer")+". Reload to try again.";
+    }
   }
   S.phase="ready";
   await refreshResults(); render();
@@ -347,6 +350,7 @@ function renderNotice(){
   if(toast) n(toast,"warn");
   if(S.phase==="down") return n(API?"The vote service isn't answering. Try again in a minute.":"This page isn't connected to its Google Sheet yet. Put the Apps Script web app URL in config.js.","warn");
   if(S.phase!=="ready") return;
+  if(S.adminErr) n(S.adminErr,"warn");
   if(S.badToken) n("That voting link isn't recognised. Ask Matt for a new one.","warn");
   else if(!S.token&&!S.owner) n("You're browsing the candidates. To vote, open the personal link you were sent.");
   else if(!S.token&&S.owner&&S.tab==="ballot") n("To vote yourself, add yourself as a voter under Run the vote and open your link.");
