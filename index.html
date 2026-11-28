@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BOAT 26 Favourites</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Martian+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: Tiny Tapeout branding. Navy header band with the logo, candidates as cards on the left, the ranked ballot pinned on the right, tile budget drawn as a grid of tiles. */
+:root{
+  --navy:#040371; --pink:#f82381; --yellow:#fef244; --cyan:#3dfef7; --soft-pink:#fc9f9f;
+  --bg:#F7F7FC; --surface:#FFFFFF; --sunk:#EDEDF7; --fg:#0B0A3F; --muted:#56557F; --line:#DAD9EC;
+  --copper:#D6136A; --copper-soft:#FFE1EE; --on-accent:#FFFFFF; --teal:#040371; --teal-soft:#E4E4F7;
+  --ok:#1D7A3A; --warn:#6E5A00; --warn-soft:#FEF7B0; --bad:#B3261E; --bad-soft:#FBE3E1;
+  --display:"Montserrat","Helvetica Neue",Arial,sans-serif; --body:"Montserrat","Helvetica Neue",Arial,sans-serif;
+  --mono:"Martian Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#05043A; --surface:#0C0B52; --sunk:#08073F; --fg:#F2F2FF; --muted:#A8A7D6; --line:#25247A;
+  --copper:#FF4D98; --copper-soft:#3D0B33; --on-accent:#05043A; --teal:#3dfef7; --teal-soft:#0A2A55;
+  --ok:#6EE08A; --warn:#fef244; --warn-soft:#2E2A06; --bad:#FF8A80; --bad-soft:#3A1020; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#05043A; --surface:#0C0B52; --sunk:#08073F; --fg:#F2F2FF; --muted:#A8A7D6; --line:#25247A;
+  --copper:#FF4D98; --copper-soft:#3D0B33; --on-accent:#05043A; --teal:#3dfef7; --teal-soft:#0A2A55;
+  --ok:#6EE08A; --warn:#fef244; --warn-soft:#2E2A06; --bad:#FF8A80; --bad-soft:#3A1020; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--navy);color:#fff;border-bottom:4px solid var(--pink)}
+.hero .inner{max-width:1180px;margin:0 auto;padding-block:28px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.hero .logo{width:76px;height:76px;color:#fff}
+.hero .eyebrow{color:var(--yellow)}
+.hero .rules{color:#C9C8F2}
+.hero .rules b{color:#fff}
+.hero h1 .hl{color:var(--cyan)}
+.hero .shuttle-link{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:560px){.hero .inner{grid-template-columns:1fr}.hero .logo{width:56px;height:56px}}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:19px;font-weight:700}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--copper)}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+
+.rules{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--muted);max-width:820px}
+.rules b{color:var(--fg);font-weight:600}
+.statusbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.pill.open{color:var(--ok);border-color:currentColor}
+.pill.closed{color:var(--bad);border-color:currentColor}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 20px;overflow-x:auto}
+nav.tabs button{font:600 14px var(--body);background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-color:var(--copper)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.notice{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:12px 14px;margin-bottom:16px}
+.notice.warn{background:var(--warn-soft);border-color:transparent}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.ballot{order:-1;position:static!important}}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chip{font:500 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.search{flex:1 1 180px;min-width:0;font:14px var(--body);padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.group{margin-bottom:22px}
+.group h3{font-size:13px;font-family:var(--mono);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 12px 10px;display:grid;gap:6px;align-content:start;min-width:0}
+.card.picked{border-color:var(--copper);box-shadow:inset 0 0 0 1px var(--copper)}
+.card.nogo{opacity:.55}
+.card .row1{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.card .name{font-weight:700;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.card .by{font-size:13px;color:var(--muted)}
+.card .why{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.flag{font-size:12px;background:var(--warn-soft);color:var(--warn);border-radius:4px;padding:3px 7px}
+.tiles{font-family:var(--mono);font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;color:var(--teal)}
+.tiles i{display:inline-grid;gap:1px;grid-auto-flow:column;grid-template-rows:repeat(2,4px)}
+.tiles i b{width:4px;height:4px;background:currentColor;border-radius:1px}
+.card .actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+.card a{color:var(--teal);font-size:13px;text-decoration:none}
+.card a:hover{text-decoration:underline}
+.btn{font:600 13px var(--body);border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:6px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--fg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--copper);border-color:var(--copper);color:var(--on-accent)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08)}
+.btn.added{background:var(--copper-soft);border-color:var(--copper);color:var(--copper)}
+.btn.small{padding:3px 8px;font-size:12px}
+.ballot{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px}
+.ballot ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.slot{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;border:1px dashed var(--line);border-radius:6px;padding:6px 8px;min-height:44px}
+.slot.filled{border-style:solid;background:var(--sunk)}
+.rank{font-family:var(--mono);font-weight:600;font-size:13px;text-align:center;line-height:1.1}
+.rank small{display:block;font-weight:400;font-size:10px;color:var(--muted)}
+.slot .t{min-width:0;font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.slot .t span{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.slot .ctl{display:flex;gap:2px}
+.icon{width:28px;height:28px;display:grid;place-items:center;border-radius:5px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;font-size:14px;font-family:var(--mono)}
+.icon:hover:not(:disabled){border-color:var(--line);color:var(--fg)}
+.icon:disabled{opacity:.3;cursor:default}
+.sum{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.savebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.savestate{font-size:13px;color:var(--muted)}
+.savestate.ok{color:var(--ok)} .savestate.bad{color:var(--bad)}
+.tilegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14px,22px));gap:3px;max-width:100%}
+.tilegrid span{aspect-ratio:1;border-radius:2px;background:var(--sunk);border:1px solid var(--line)}
+.tilegrid span.on{border-color:transparent}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+td.num,th.num{text-align:right}
+tr:last-child td{border-bottom:0}
+tr.cut td{border-top:2px solid var(--copper)}
+.st{font:500 12px var(--mono);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.st.in{background:var(--teal-soft);color:var(--teal)}
+.st.nofit{background:var(--warn-soft);color:var(--warn)}
+.st.none{color:var(--muted)}
+.summary{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:16px}
+.summary div{display:grid}
+.summary b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.summary span{font-size:12px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px;margin-bottom:16px}
+.panel .line{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.voters{display:flex;flex-wrap:wrap;gap:6px}
+.voter{display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 2px}
+.voter img{width:20px;height:20px;border-radius:50%}
+.gonogo{display:grid;gap:4px}
+.gonogo .r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.gonogo .r:last-child{border-bottom:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:600 12px var(--body);border:0;background:var(--surface);color:var(--muted);padding:4px 10px;cursor:pointer}
+.seg button[aria-pressed="true"].go{background:var(--teal-soft);color:var(--teal)}
+.seg button[aria-pressed="true"].no{background:var(--bad-soft);color:var(--bad)}
+input[type=number]{width:80px;font:14px var(--mono);padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+label.tog{display:inline-flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.empty{color:var(--muted);font-size:14px;padding:4px 0}
+@media (prefers-reduced-motion:no-preference){.card,.btn,.slot{transition:border-color .15s,background .15s}}
+</style>
+<style>
+.vlist{display:grid;gap:0}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.vrow:last-child{border-bottom:0}
+.vrow .nm{font-weight:600;overflow-wrap:anywhere}
+.vrow .meta{font-size:12px;color:var(--muted)}
+.addform{display:flex;gap:8px;flex-wrap:wrap}
+.addform input{flex:1 1 200px;min-width:0;font:14px var(--body);padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--teal-soft);border-radius:6px;padding:8px 10px;font-size:13px}
+.linkbox code{font-family:var(--mono);overflow-wrap:anywhere;min-width:0;flex:1 1 240px;user-select:all}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.card .links{display:flex;flex-wrap:wrap;gap:4px 12px;min-width:0}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="inner">
+    <svg class="logo" viewBox="207 95 268 270" role="img" aria-label="Tiny Tapeout"><path fill="currentColor" d="M341,96.4c-44.5,0-83.9,21.9-108.1,55.5c-7.9,11-14.2,23.2-18.5,36.4h21.6h52.1v90.1h39.3v-24.3h22.7v87.8 c-3,0.3-6.1,0.4-9.2,0.4c-62.2,0-112.8-50.6-112.8-112.8c0-10.3,1.4-20.2,4-29.6h-21c-2.2,9.5-3.3,19.4-3.3,29.6 c0,73.4,59.7,133.1,133.1,133.1c3.1,0,6.1-0.1,9.2-0.3c1.7-0.1,3.4-0.3,5.1-0.5c0.1,0,0.3,0,0.4,0c11.8-1.3,23.1-4.1,33.8-8.3v0 c0,0,0,0,0,0v-99.4H428v-36.4H327.5v-29.5H366v-36.4H259.3c20.5-21.6,49.6-35.1,81.7-35.1c62.2,0,112.8,50.6,112.8,112.8 c0,40.1-21,75.4-52.6,95.4v23.4c43.3-22,73-67,73-118.8C474.1,156.1,414.4,96.4,341,96.4z"/></svg>
+    <div class="top" style="display:grid;gap:10px;min-width:0">
+      <div class="eyebrow">Tiny Tapeout · BOAT 26 · GF180MCU</div>
+      <h1>Best Of All Time: <span class="hl">favourites vote</span></h1>
+      <div class="rules">
+        <span><b>Pick up to 10</b> designs and rank them.</span>
+        <span>Rank 1 scores <b>10 points</b>, rank 10 scores <b>1</b>.</span>
+        <span>Highest totals fill the <b id="budgetTxt">69</b>-tile budget.</span>
+        <span>Only GF180 designs not <a class="shuttle-link" href="https://app.tinytapeout.com/shuttles/ttboat26" target="_blank" rel="noopener noreferrer">already on the shuttle ↗</a> are on the ballot.</span>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+  <div class="statusbar" id="statusbar"><span class="pill">Connecting…</span></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div id="notice"></div>
+  <main id="view"></main>
+</div>
+
+<script src="config.js"></script>
+<script>
+const CATS = [["demo","Demos and VGA"],["game","Games"],["digital","Processors and digital"],["analog","Analog"]];
+const SERIES = ["var(--copper)","var(--teal)"];
+let CANDIDATES = [], BYID = {}, MAXPICKS = 10;
+
+const S = {
+  phase:"loading", // loading | ready | down
+  token:null, voterName:"", badToken:false,
+  adminKey:null, owner:false,
+  config:{open:true,revealed:false,budget:69,nogo:[]},
+  picks:[], saved:[], saveState:"", saveErr:false, saving:false,
+  voters:[], publicBallots:null, newLink:null, confirmRemove:null,
+  tab:"ballot", filter:"all", q:"", sortMode:"points",
+};
+
+/* ---------- helpers ---------- */
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if(attrs) for(const [k,v] of Object.entries(attrs)){
+    if(v==null||v===false) continue;
+    if(k==="class") el.className=v;
+    else if(k.startsWith("on")) el.addEventListener(k.slice(2),v);
+    else el.setAttribute(k, v===true?"":v);
+  }
+  for(const kid of kids.flat()){ if(kid==null||kid===false) continue; el.append(kid instanceof Node?kid:document.createTextNode(String(kid))); }
+  return el;
+}
+function lsGet(k){ try{ return localStorage.getItem(k); }catch{ return null; } }
+function lsSet(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch{} }
+const nogoSet = ()=>new Set(S.config.nogo||[]);
+const ballotCands = ()=>CANDIDATES.filter(c=>!nogoSet().has(c.id));
+function tilesIcon(n){ const i=h("i"); for(let k=0;k<Math.min(n,16);k++) i.append(h("b")); return h("span",{class:"tiles",title:n+" tiles"},i,`${n} tile${n>1?"s":""}`); }
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+const safeUrl=u=>/^https:\/\//.test(u)?u:"#";
+const voterLink=t=>location.origin+location.pathname+"?v="+encodeURIComponent(t);
+// Every call is a POST to the Apps Script web app. text/plain avoids a CORS preflight,
+// which Apps Script can't answer.
+const API = (window.BOAT_API||"").trim();
+async function api(action, payload){
+  if(!API) { const e=new Error("No Apps Script URL set in config.js"); e.status=0; throw e; }
+  const body={action,...(payload||{})}; if(S.adminKey) body.key=S.adminKey;
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),redirect:"follow"});
+  const j=await r.json().catch(()=>({ok:false,status:r.status,error:"The vote service sent an unreadable reply"}));
+  if(!j.ok){ const e=new Error(j.error||"The vote service failed"); e.status=j.status; throw e; }
+  return j;
+}
+async function copy(text, btn){
+  try{ await navigator.clipboard.writeText(text); btn.textContent="Copied"; }
+  catch{ btn.textContent="Select and copy"; }
+  setTimeout(()=>{btn.textContent="Copy link";},1500);
+}
+
+/* ---------- tally ---------- */
+function tally(ballotList, cfg, mode){
+  const no=new Set(cfg.nogo||[]); const pts={},cnt={};
+  for(const picks of ballotList){
+    (picks||[]).filter(id=>BYID[id]&&!no.has(id)).slice(0,MAXPICKS).forEach((id,i)=>{
+      pts[id]=(pts[id]||0)+(MAXPICKS-i); cnt[id]=(cnt[id]||0)+1; });
+  }
+  let rows=CANDIDATES.filter(c=>!no.has(c.id)).map(c=>({id:c.id,points:pts[c.id]||0,voters:cnt[c.id]||0,tiles:c.tiles,ppt:(pts[c.id]||0)/c.tiles}));
+  rows.sort((a,b)=> mode==="ppt"
+    ? (b.ppt-a.ppt)||(b.points-a.points)||(b.voters-a.voters)
+    : (b.points-a.points)||(b.voters-a.voters)||(a.tiles-b.tiles));
+  let used=0;
+  for(const r of rows){
+    if(r.points===0){r.status="none";continue;}
+    if(used+r.tiles<=cfg.budget){r.status="in";used+=r.tiles;r.cum=used;} else r.status="nofit";
+  }
+  return {rows,used};
+}
+
+/* ---------- data ---------- */
+async function boot(){
+  const P=new URLSearchParams(location.search);
+  if(P.has("v")) lsSet("boat_v",P.get("v"));
+  if(P.has("admin")) lsSet("boat_admin",P.get("admin"));
+  if(P.has("v")||P.has("admin")) history.replaceState(null,"",location.pathname);
+  S.token=lsGet("boat_v"); S.adminKey=lsGet("boat_admin");
+  render();
+  try{
+    const [cands,pub]=await Promise.all([fetch("candidates.json",{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error("candidates.json missing"); return r.json();}),api("public")]);
+    CANDIDATES=cands; BYID=Object.fromEntries(CANDIDATES.map(c=>[c.id,c])); MAXPICKS=pub.maxPicks; S.config=pub.config;
+  }catch(e){ S.phase="down"; S.downMsg=e.message; render(); return; }
+  if(S.token){
+    try{ const me=await api("me",{v:S.token}); S.voterName=me.name; S.saved=me.picks; S.picks=[...me.picks]; }
+    catch(e){ if(e.status===404){ S.badToken=true; S.token=null; lsSet("boat_v",null);} }
+  }
+  if(S.adminKey){
+    try{ await refreshAdmin(); S.owner=true; S.tab="results"; }
+    catch(e){ if(e.status===401){ S.adminKey=null; lsSet("boat_admin",null); } }
+  }
+  S.phase="ready";
+  await refreshResults(); render();
+  setInterval(poll,S.owner?15000:30000);
+}
+async function refreshAdmin(){ const a=await api("admin"); S.config=a.config; S.voters=a.voters; }
+async function refreshResults(){
+  if(S.owner||!S.config.revealed){ S.publicBallots=null; return; }
+  try{ S.publicBallots=(await api("results")).ballots; }catch{ S.publicBallots=null; }
+}
+async function poll(){
+  if(document.hidden) return;
+  try{
+    if(S.owner) await refreshAdmin();
+    else { S.config=(await api("public")).config; await refreshResults(); }
+    render();
+  }catch{}
+}
+async function setConfig(patch){
+  try{ S.config=(await api("config",{patch})).config; }catch(e){ alertMsg(e.message); }
+  render();
+}
+let toast="";
+function alertMsg(m){ toast=m; render(); setTimeout(()=>{toast="";render();},5000); }
+
+async function saveBallot(){
+  if(S.saving) return;
+  S.saving=true; S.saveErr=false; S.saveState="Saving…"; render();
+  try{ const me=await api("ballot",{v:S.token,picks:S.picks}); S.saved=me.picks; S.saveState="Ballot saved"; if(S.owner) refreshAdmin().then(render); }
+  catch(e){ S.saveErr=true; S.saveState=e.message||"Couldn't save. Check your connection and try again."; }
+  S.saving=false; render();
+}
+async function addVoter(name){
+  try{ const r=await api("addVoter",{name}); S.newLink={name,url:voterLink(r.token)}; await refreshAdmin(); }
+  catch(e){ alertMsg(e.message); }
+  render();
+}
+async function removeVoter(token){
+  try{ await api("removeVoter",{token}); S.confirmRemove=null; await refreshAdmin(); }
+  catch(e){ alertMsg(e.message); }
+  render();
+}
+
+/* ---------- ballot actions ---------- */
+const canVote=()=>S.phase==="ready"&&!!S.token&&S.config.open;
+function addPick(id){ if(!canVote()||S.picks.includes(id)||S.picks.length>=MAXPICKS) return; S.picks=[...S.picks,id]; S.saveState=""; render(); }
+function removePick(id){ if(!canVote()) return; S.picks=S.picks.filter(x=>x!==id); S.saveState=""; render(); }
+function move(i,d){ if(!canVote()) return; const p=[...S.picks],j=i+d; if(j<0||j>=p.length) return; [p[i],p[j]]=[p[j],p[i]]; S.picks=p; S.saveState=""; render(); }
+
+/* ---------- render ---------- */
+function render(){
+  document.getElementById("budgetTxt").textContent=S.config.budget;
+  renderStatus(); renderTabs(); renderNotice();
+  const v=document.getElementById("view"); v.replaceChildren();
+  if(S.phase==="loading") return;
+  if(S.tab==="results") v.append(viewResults());
+  else if(S.tab==="admin") v.append(viewAdmin());
+  else v.append(viewBallot());
+}
+function renderStatus(){
+  const el=document.getElementById("statusbar"); el.replaceChildren();
+  if(S.phase==="loading"){ el.append(h("span",{class:"pill"},"Connecting…")); return; }
+  if(S.phase==="down"){ el.append(h("span",{class:"pill closed"},h("span",{class:"dot"}),"Vote service not reachable")); return; }
+  el.append(h("span",{class:"pill "+(S.config.open?"open":"closed")},h("span",{class:"dot"}),S.config.open?"Voting open":"Voting closed"));
+  el.append(h("span",{class:"pill"},`${ballotCands().length} candidates`));
+  if(S.owner) el.append(h("span",{class:"pill"},`${S.voters.filter(v=>v.picks.length).length} of ${S.voters.length} voted`));
+  if(S.config.revealed) el.append(h("span",{class:"pill"},"Results shared"));
+  if(S.voterName) el.append(h("span",{class:"pill"},"Voting as "+S.voterName));
+}
+function renderTabs(){
+  const tabs=[["ballot",S.token?"Your ballot":"Candidates"]];
+  if(S.owner||S.config.revealed) tabs.push(["results","Results"]);
+  if(S.owner) tabs.push(["admin","Run the vote"]);
+  if(!tabs.some(t=>t[0]===S.tab)) S.tab="ballot";
+  document.getElementById("tabs").replaceChildren(...tabs.map(([k,l])=>h("button",{role:"tab","aria-selected":String(S.tab===k),onclick:()=>{S.tab=k;render();}},l)));
+}
+function renderNotice(){
+  const el=document.getElementById("notice"); el.replaceChildren();
+  const n=(t,cls)=>el.append(h("div",{class:"notice"+(cls?" "+cls:"")},t));
+  if(toast) n(toast,"warn");
+  if(S.phase==="down") return n(API?"The vote service isn't answering. Try again in a minute.":"This page isn't connected to its Google Sheet yet. Put the Apps Script web app URL in config.js.","warn");
+  if(S.phase!=="ready") return;
+  if(S.badToken) n("That voting link isn't recognised. Ask Matt for a new one.","warn");
+  else if(!S.token&&!S.owner) n("You're browsing the candidates. To vote, open the personal link you were sent.");
+  else if(!S.token&&S.owner&&S.tab==="ballot") n("To vote yourself, add yourself as a voter under Run the vote and open your link.");
+  if(S.token&&!S.config.open) n("Voting is closed. Your saved ballot is shown below.");
+}
+
+function viewBallot(){
+  const no=nogoSet(), q=S.q.trim().toLowerCase();
+  const visible=CANDIDATES.filter(c=>!no.has(c.id))
+    .filter(c=>S.filter==="all"||(S.filter==="big"?c.tiles>=6:c.cat===S.filter))
+    .filter(c=>!q||(c.name+" "+c.by+" "+c.why).toLowerCase().includes(q));
+  const filters=h("div",{class:"filters"},
+    ...[["all","All"],...CATS,["big","6+ tiles"]].map(([k,l])=>h("button",{class:"chip","aria-pressed":String(S.filter===k),onclick:()=>{S.filter=k;render();}},l)),
+    h("input",{class:"search",id:"search",type:"search",placeholder:"Search designs or authors",value:S.q,"aria-label":"Search designs",
+      oninput:e=>{S.q=e.target.value;const pos=e.target.selectionStart;render();const s=document.getElementById("search");s.focus();s.setSelectionRange(pos,pos);}}));
+  const groups=CATS.map(([k,label])=>{ const items=visible.filter(c=>c.cat===k); if(!items.length) return null;
+    return h("section",{class:"group"},h("h3",null,`${label} · ${items.length}`),h("div",{class:"cards"},items.map(card))); });
+  const left=h("div",{style:"min-width:0"},filters,...groups,visible.length?null:h("p",{class:"empty"},"No designs match that search."));
+  return S.token ? h("div",{class:"layout"},left,ballotPanel()) : left;
+}
+function card(c){
+  const idx=S.picks.indexOf(c.id), picked=idx>=0, full=S.picks.length>=MAXPICKS;
+  return h("article",{class:"card"+(picked?" picked":"")},
+    h("div",{class:"row1"},h("div",{class:"name"},c.name),tilesIcon(c.tiles)),
+    c.by?h("div",{class:"by"},c.by):null,
+    h("div",{class:"why"},c.why),
+    c.flag?h("div",{class:"flag"},c.flag):null,
+    h("div",{class:"actions"},
+      h("span",{class:"links"},
+        c.chips?h("a",{href:safeUrl(c.chips),target:"_blank",rel:"noopener noreferrer"},"Chip page ↗"):null,
+        c.project?h("a",{href:safeUrl(c.project),target:"_blank",rel:"noopener noreferrer"},"Project ↗"):null,
+        c.github?h("a",{href:safeUrl(c.github),target:"_blank",rel:"noopener noreferrer"},"GitHub ↗"):null),
+      !S.token?null: picked
+        ? h("button",{class:"btn added",disabled:!canVote(),onclick:()=>removePick(c.id),"aria-label":`Remove ${c.name} from ballot`},`Rank ${idx+1} · Remove`)
+        : h("button",{class:"btn",disabled:!canVote()||full,onclick:()=>addPick(c.id),title:full?"You've picked 10. Remove one to add this.":""},"Add to ballot")));
+}
+function ballotPanel(){
+  const no=nogoSet();
+  S.picks=S.picks.filter(id=>BYID[id]&&!no.has(id));
+  const slots=[];
+  for(let i=0;i<MAXPICKS;i++){
+    const id=S.picks[i], c=id&&BYID[id];
+    slots.push(h("li",{class:"slot"+(c?" filled":"")},
+      h("div",{class:"rank"},`#${i+1}`,h("small",null,`${MAXPICKS-i} pt${MAXPICKS-i>1?"s":""}`)),
+      c?h("div",{class:"t"},c.name,h("span",null,`${c.tiles} tile${c.tiles>1?"s":""}${c.by?" · "+c.by:""}`)):h("div",{class:"t muted",style:"font-weight:400"},"Empty"),
+      c?h("div",{class:"ctl"},
+        h("button",{class:"icon",title:"Move up","aria-label":`Move ${c.name} up`,disabled:i===0||!canVote(),onclick:()=>move(i,-1)},"↑"),
+        h("button",{class:"icon",title:"Move down","aria-label":`Move ${c.name} down`,disabled:i===S.picks.length-1||!canVote(),onclick:()=>move(i,1)},"↓"),
+        h("button",{class:"icon",title:"Remove","aria-label":`Remove ${c.name}`,disabled:!canVote(),onclick:()=>removePick(id)},"×")):h("span")));
+  }
+  const tiles=S.picks.reduce((s,id)=>s+(BYID[id]?.tiles||0),0);
+  const dirty=!same(S.picks,S.saved), savedOnce=S.saved.length>0;
+  let st=S.saveState||(dirty?"Unsaved changes":savedOnce?"Ballot saved":"Nothing saved yet");
+  const cls=S.saveErr?"bad":(!dirty&&savedOnce?"ok":"");
+  return h("aside",{class:"ballot","aria-label":"Your ranked ballot"},
+    h("div",null,h("h2",null,"Your top 10"),h("div",{class:"muted",style:"font-size:13px"},"Add designs from the list, then order them. Your #1 gets 10 points.")),
+    h("ol",null,slots),
+    h("div",{class:"sum"},h("span",null,`${S.picks.length} of ${MAXPICKS} picked`),h("span",null,`${tiles} tiles if all got in`)),
+    h("div",{class:"savebar"},
+      h("button",{class:"btn primary",disabled:!canVote()||S.saving||!dirty,onclick:saveBallot},savedOnce?"Update ballot":"Save ballot"),
+      h("span",{class:"savestate "+cls,role:"status"},st)),
+    h("div",{class:"muted",style:"font-size:12px"},"You can change your ballot until voting closes. Keep your link private: anyone with it can vote as you."));
+}
+
+function viewResults(){
+  let ballots;
+  if(S.owner) ballots=S.voters.map(v=>v.picks).filter(p=>p.length);
+  else if(S.publicBallots) ballots=S.publicBallots;
+  else return h("p",{class:"empty"},"Results haven't been shared yet.");
+  const {rows,used}=tally(ballots,S.config,S.sortMode), budget=S.config.budget;
+  const inRows=rows.filter(r=>r.status==="in");
+  const wrap=h("div");
+  wrap.append(h("div",{class:"summary"},
+    h("div",null,h("b",null,ballots.length),h("span",null,"Ballots")),
+    h("div",null,h("b",null,inRows.length),h("span",null,"Designs in")),
+    h("div",null,h("b",null,`${used} / ${budget}`),h("span",null,"Tiles used"))));
+  const grid=h("div",{class:"tilegrid",role:"img","aria-label":`${used} of ${budget} tiles filled`});
+  let k=0; inRows.forEach((r,i)=>{for(let t=0;t<r.tiles;t++){grid.append(h("span",{class:"on",style:`background:${SERIES[i%2]}`,title:BYID[r.id].name}));k++;}});
+  for(;k<budget;k++) grid.append(h("span"));
+  wrap.append(h("div",{class:"panel"},h("div",{class:"line"},h("strong",null,"Tile budget"),h("span",{class:"muted",style:"font-size:13px"},"Each square is one tile; colours alternate per design.")),grid));
+  wrap.append(h("div",{class:"filters"},
+    h("span",{class:"muted",style:"font-size:13px"},"Fill order:"),
+    h("button",{class:"chip","aria-pressed":String(S.sortMode==="points"),onclick:()=>{S.sortMode="points";render();}},"Total points"),
+    h("button",{class:"chip","aria-pressed":String(S.sortMode==="ppt"),onclick:()=>{S.sortMode="ppt";render();}},"Points per tile")));
+  const shown=rows.filter(r=>r.points>0);
+  if(!shown.length){ wrap.append(h("p",{class:"empty"},"No votes yet. Results fill in here as ballots are saved.")); return wrap; }
+  let lastIn=-1; shown.forEach((r,i)=>{if(r.status==="in") lastIn=i;});
+  const tb=h("tbody");
+  shown.forEach((r,i)=>{ const c=BYID[r.id];
+    tb.append(h("tr",{class:i===lastIn+1&&lastIn>=0?"cut":null},
+      h("td",{class:"num mono"},i+1),
+      h("td",null,h("a",{href:safeUrl(c.chips||c.project||c.github),target:"_blank",rel:"noopener noreferrer",style:"color:inherit;font-weight:600"},c.name),h("div",{class:"muted",style:"font-size:12px"},c.by)),
+      h("td",{class:"num"},r.points),h("td",{class:"num"},r.voters),h("td",{class:"num"},r.tiles),
+      h("td",{class:"num muted"},r.ppt.toFixed(1)),h("td",{class:"num muted"},r.cum??""),
+      h("td",null,h("span",{class:"st "+r.status},r.status==="in"?"In":"Doesn't fit")))); });
+  wrap.append(h("div",{class:"tablewrap"},h("table",null,
+    h("thead",null,h("tr",null,...["#","Design","Points","Voters","Tiles","Pts/tile","Running tiles","Result"].map((t,i)=>h("th",{class:i===1||i===7?null:"num"},t)))),tb)));
+  wrap.append(h("p",{class:"muted",style:"font-size:13px"},"Designs are taken in order until the budget is full. One that doesn't fit is skipped and the next one is tried. Ties go to the design more people picked, then the smaller one."));
+  return wrap;
+}
+
+function viewAdmin(){
+  const wrap=h("div");
+  wrap.append(h("div",{class:"panel"},
+    h("h2",null,"Voting"),
+    h("div",{class:"line"},
+      h("label",{class:"tog"},h("input",{type:"checkbox",id:"open",checked:S.config.open,onchange:e=>setConfig({open:e.target.checked})}),"Accept ballots"),
+      h("label",{class:"tog"},"Tile budget",h("input",{type:"number",id:"budget",min:"1",max:"1000",value:S.config.budget,onchange:e=>{const n=parseInt(e.target.value,10); if(n>0) setConfig({budget:n});}}))),
+    h("div",{class:"line"},
+      h("button",{class:S.config.revealed?"btn":"btn primary",onclick:()=>setConfig({revealed:!S.config.revealed})},S.config.revealed?"Hide results from voters":"Share results with voters"),
+      h("span",{class:"muted",style:"font-size:13px"},S.config.revealed?"Everyone with the site address can see the live totals, but not who voted for what.":"Voters only see their own ballot until you share."))));
+
+  // voters
+  const form=h("form",{class:"addform",onsubmit:e=>{e.preventDefault();const i=document.getElementById("newvoter");const n=i.value.trim();if(n){addVoter(n);i.value="";}}},
+    h("input",{id:"newvoter",placeholder:"Voter's name, e.g. Sylvain",maxlength:"80","aria-label":"New voter name"}),
+    h("button",{class:"btn primary",type:"submit"},"Add voter"));
+  const panel=h("div",{class:"panel"},h("h2",null,`Voters · ${S.voters.length}`),
+    h("p",{class:"muted",style:"margin:0;font-size:13px"},"Each voter gets a private link. Send it to them directly; anyone holding it can vote as them."),form);
+  if(S.newLink){ const b=h("button",{class:"btn small",type:"button",onclick:e=>copy(S.newLink.url,e.currentTarget)},"Copy link");
+    panel.append(h("div",{class:"linkbox"},h("span",null,`Link for ${S.newLink.name}:`),h("code",null,S.newLink.url),b)); }
+  const list=h("div",{class:"vlist"});
+  S.voters.forEach(v=>{
+    const cb=h("button",{class:"btn small",type:"button",onclick:e=>copy(voterLink(v.token),e.currentTarget)},"Copy link");
+    const rm = S.confirmRemove===v.token
+      ? h("span",{style:"display:inline-flex;gap:4px"},h("button",{class:"btn small danger",onclick:()=>removeVoter(v.token)},"Remove + delete ballot"),h("button",{class:"btn small",onclick:()=>{S.confirmRemove=null;render();}},"Keep"))
+      : h("button",{class:"btn small",onclick:()=>{S.confirmRemove=v.token;render();}},"Remove");
+    list.append(h("div",{class:"vrow"},
+      h("div",{style:"min-width:0"},h("div",{class:"nm"},v.name),h("div",{class:"meta"},v.picks.length?`Voted · ${v.picks.length} picks · ${new Date(v.updated+"").toLocaleString()}`:"Not voted yet")),
+      cb,rm));
+  });
+  if(S.voters.length) panel.append(list);
+  wrap.append(panel);
+
+  // go/no-go
+  const no=nogoSet(), gl=h("div",{class:"gonogo"});
+  CANDIDATES.forEach(c=>{ const isNo=no.has(c.id);
+    gl.append(h("div",{class:"r"},
+      h("div",{style:"min-width:0"},h("div",{style:"font-weight:600"},c.name),h("div",{class:"muted",style:"font-size:12px"},[c.by,c.flag].filter(Boolean).join(" · "))),
+      tilesIcon(c.tiles),
+      h("div",{class:"seg",role:"group","aria-label":`Go or no-go for ${c.name}`},
+        h("button",{class:"go","aria-pressed":String(!isNo),onclick:()=>{if(isNo) setConfig({nogo:(S.config.nogo||[]).filter(x=>x!==c.id)});}},"Go"),
+        h("button",{class:"no","aria-pressed":String(isNo),onclick:()=>{if(!isNo) setConfig({nogo:[...(S.config.nogo||[]),c.id]});}},"No-go")))); });
+  wrap.append(h("div",{class:"panel"},h("h2",null,"Go / no-go"),h("p",{class:"muted",style:"margin:0;font-size:13px"},"No-go designs disappear from the ballot and are ignored in the count. Designs with a yellow note are worth checking first. To add or change designs, edit candidates.json in the GitHub repo."),gl));
+  return wrap;
+}
+
+boot();
+</script>
+</body>
+</html>
