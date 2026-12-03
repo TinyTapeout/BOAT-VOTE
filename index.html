@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .chip{font:500 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.thsel{font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 4px;cursor:pointer}
 .search{flex:1 1 180px;min-width:0;font:14px var(--body);padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
 .group{margin-bottom:22px}
 .group h3{font-size:13px;font-family:var(--mono);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -190,7 +191,7 @@ const S = {
   config:{open:true,revealed:false,budget:69,nogo:[]},
   picks:[], saved:[], saveState:"", saveErr:false, saving:false,
   voters:[], publicBallots:null, newLink:null, confirmRemove:null,
-  chip:null, chipInfo:null, chipAt:0, leftOnly:false,
+  chip:null, chipInfo:null, chipAt:0, chipFilter:"all",
   tab:"ballot", filter:"all", q:"", sortMode:"points",
 };
 
@@ -243,6 +244,9 @@ async function copy(text, btn){
 }
 
 /* ---------- tally ---------- */
+// On chip filter: todo = won but not on the shuttle yet, done = on the shuttle, out = didn't make it.
+const CHIPF=[["all","All"],["todo","To submit"],["done","Submitted"],["out","Not in"]];
+const chipKind=r=>r.onchip?"done":r.status==="in"?"todo":"out";
 function tally(ballotList, cfg, mode){
   const no=new Set(cfg.nogo||[]); const pts={},cnt={};
   for(const picks of ballotList){
@@ -454,6 +458,8 @@ function viewResults(){
   const {rows,used,budget,B}=tally(ballots,S.config,S.sortMode);
   const inRows=rows.filter(r=>r.status==="in");
   const done=inRows.filter(r=>r.onchip), todo=inRows.filter(r=>!r.onchip);
+  const listed=rows.filter(r=>r.points>0||r.status==="in");
+  const counts={todo:0,done:0,out:0}; listed.forEach(r=>counts[chipKind(r)]++);
   const sumT=a=>a.reduce((t,r)=>t+r.tiles,0);
   const wrap=h("div");
   wrap.append(h("div",{class:"summary"},
@@ -474,14 +480,15 @@ function viewResults(){
     h("span",{class:"muted",style:"font-size:13px"},"Fill order:"),
     h("button",{class:"chip","aria-pressed":String(S.sortMode==="points"),onclick:()=>{S.sortMode="points";render();}},"Total points"),
     h("button",{class:"chip","aria-pressed":String(S.sortMode==="ppt"),onclick:()=>{S.sortMode="ppt";render();}},"Points per tile"),
-    S.chip?h("span",{class:"muted",style:"font-size:13px;margin-left:12px"},"Show:"):null,
-    S.chip?h("button",{class:"chip","aria-pressed":String(!S.leftOnly),onclick:()=>{S.leftOnly=false;render();}},"All results"):null,
-    S.chip?h("button",{class:"chip","aria-pressed":String(S.leftOnly),onclick:()=>{S.leftOnly=true;render();}},`Left to submit (${todo.length})`):null));
+    S.chip?h("span",{class:"muted",style:"font-size:13px;margin-left:12px"},"On chip:"):null,
+    ...(S.chip?CHIPF.map(([k,l])=>h("button",{class:"chip","aria-pressed":String(S.chipFilter===k),onclick:()=>{S.chipFilter=k;render();}},
+      k==="all"?l:`${l} (${counts[k]})`)):[])));
   let shown=rows.filter(r=>r.points>0||r.status==="in");
   if(!shown.length){ wrap.append(h("p",{class:"empty"},"No votes yet. Results fill in here as ballots are saved.")); return wrap; }
-  const leftOnly=S.chip&&S.leftOnly;
-  if(leftOnly){ shown=todo; if(!shown.length){ wrap.append(h("p",{class:"empty"},"Everything that won is on the chip. Nothing left to submit.")); return wrap; } }
-  let lastIn=-1; if(!leftOnly) shown.forEach((r,i)=>{if(r.status==="in") lastIn=i;});
+  const f=S.chip?S.chipFilter:"all", leftOnly=f==="todo";
+  if(f!=="all"){ shown=shown.filter(r=>chipKind(r)===f);
+    if(!shown.length){ wrap.append(h("p",{class:"empty"},f==="todo"?"Everything that won is on the chip. Nothing left to submit.":"Nothing here.")); return wrap; } }
+  let lastIn=-1; if(f==="all") shown.forEach((r,i)=>{if(r.status==="in") lastIn=i;});
   const chipCell=r=>!S.chip?null:h("td",null,
     r.onchip?h("span",{class:"st onchip"},"Submitted")
     :r.status==="in"?h("span",{class:"st todo"},"To submit")
@@ -498,7 +505,9 @@ function viewResults(){
       h("td",{class:"num muted"},r.ppt.toFixed(1)),h("td",{class:"num muted"},r.cum??""),
       h("td",null,h("span",{class:"st "+r.status},r.onchip&&B.live?"On chip":r.status==="in"?"In":"Doesn't fit")))); });
   wrap.append(h("div",{class:"tablewrap"},h("table",null,
-    h("thead",null,h("tr",null,...["#","Design",...(S.chip?["On chip"]:[]),"Points","Voters","Tiles","Pts/tile","Running tiles","Result"].map(t=>h("th",{class:["Design","On chip","Result"].includes(t)?null:"num"},t)))),tb)));
+    h("thead",null,h("tr",null,...["#","Design",...(S.chip?["On chip"]:[]),"Points","Voters","Tiles","Pts/tile","Running tiles","Result"].map(t=>h("th",{class:["Design","On chip","Result"].includes(t)?null:"num"},
+      t==="On chip"?h("select",{class:"thsel","aria-label":"Filter by on-chip status",onchange:e=>{S.chipFilter=e.target.value;render();}},
+        ...CHIPF.map(([k,l])=>h("option",{value:k,selected:S.chipFilter===k},k==="all"?"On chip: all":l))):t)))),tb)));
   wrap.append(h("p",{class:"muted",style:"font-size:13px"},(B.live?"Designs already on the chip are in. The rest are taken in order until the free tiles are used up.":"Designs are taken in order until the budget is full.")+" One that doesn't fit is skipped and the next one is tried. Ties go to the design more people picked, then the smaller one."+(S.chip?` On-chip status is checked against the Tiny Tapeout API every 5 minutes (last check ${new Date(S.chipInfo.checked).toLocaleTimeString()}).`:"")));
   return wrap;
 }
