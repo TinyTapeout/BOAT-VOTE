@@ -212,6 +212,16 @@ const nogoSet = ()=>new Set(S.config.nogo||[]);
 const ballotCands = ()=>CANDIDATES.filter(c=>!nogoSet().has(c.id));
 function tilesIcon(n){ const i=h("i"); for(let k=0;k<Math.min(n,16);k++) i.append(h("b")); return h("span",{class:"tiles",title:n+" tiles"},i,`${n} tile${n>1?"s":""}`); }
 const onChip=c=>!!(S.chip&&c&&(c.modules||[]).some(m=>S.chip.has(String(m).toLowerCase())));
+// Tiles a ballot design actually takes on the shuttle (the API's count, not the ballot's).
+const chipTiles=c=>Math.max(0,...(c.modules||[]).map(m=>S.chip.get(String(m).toLowerCase())||0))||c.tiles;
+// With the shuttle data: designs already on the chip are in, and the tiles still free
+// on the shuttle are filled by the vote. Without it: the budget set in Run the vote.
+function budgetInfo(){
+  if(!S.chipInfo) return {live:false,budget:S.config.budget,free:S.config.budget,chipped:0};
+  const free=Math.max(0,S.chipInfo.tilesTotal-S.chipInfo.tilesUsed);
+  const chipped=CANDIDATES.filter(c=>!nogoSet().has(c.id)&&onChip(c)).reduce((t,c)=>t+chipTiles(c),0);
+  return {live:true,budget:free+chipped,free,chipped};
+}
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const safeUrl=u=>/^https:\/\//.test(u)?u:"#";
 const voterLink=t=>location.origin+location.pathname+"?v="+encodeURIComponent(t);
@@ -239,16 +249,21 @@ function tally(ballotList, cfg, mode){
     (picks||[]).filter(id=>BYID[id]&&!no.has(id)).slice(0,MAXPICKS).forEach((id,i)=>{
       pts[id]=(pts[id]||0)+(MAXPICKS-i); cnt[id]=(cnt[id]||0)+1; });
   }
-  let rows=CANDIDATES.filter(c=>!no.has(c.id)).map(c=>({id:c.id,points:pts[c.id]||0,voters:cnt[c.id]||0,tiles:c.tiles,ppt:(pts[c.id]||0)/c.tiles,onchip:onChip(c)}));
+  const B=budgetInfo();
+  let rows=CANDIDATES.filter(c=>!no.has(c.id)).map(c=>{const oc=onChip(c),t=oc?chipTiles(c):c.tiles;
+    return {id:c.id,points:pts[c.id]||0,voters:cnt[c.id]||0,tiles:t,ppt:(pts[c.id]||0)/t,onchip:oc};});
   rows.sort((a,b)=> mode==="ppt"
     ? (b.ppt-a.ppt)||(b.points-a.points)||(b.voters-a.voters)
     : (b.points-a.points)||(b.voters-a.voters)||(a.tiles-b.tiles));
-  let used=0;
+  // Already on the chip: in, whatever the votes. The rest fill the free tiles in order.
+  let fill=0;
   for(const r of rows){
+    if(B.live&&r.onchip){r.status="in";continue;}
     if(r.points===0){r.status="none";continue;}
-    if(used+r.tiles<=cfg.budget){r.status="in";used+=r.tiles;r.cum=used;} else r.status="nofit";
+    if(fill+r.tiles<=B.free){r.status="in";fill+=r.tiles;} else r.status="nofit";
   }
-  return {rows,used};
+  let used=0; for(const r of rows) if(r.status==="in"){used+=r.tiles;r.cum=used;}
+  return {rows,used,budget:B.budget,B};
 }
 
 /* ---------- data ---------- */
@@ -282,7 +297,7 @@ async function boot(){
 async function loadShuttle(){
   try{
     const r=await api("shuttle");
-    S.chip=new Set(r.projects.map(p=>String(p.module).toLowerCase())); S.chipInfo=r; S.chipAt=Date.now();
+    S.chip=new Map(r.projects.map(p=>[String(p.module).toLowerCase(),p.tiles])); S.chipInfo=r; S.chipAt=Date.now();
   }catch(e){ /* older script without the shuttle action, or the API is down: hide the column */ }
   render();
 }
@@ -333,7 +348,7 @@ function move(i,d){ if(!canVote()) return; const p=[...S.picks],j=i+d; if(j<0||j
 
 /* ---------- render ---------- */
 function render(){
-  document.getElementById("budgetTxt").textContent=S.config.budget;
+  document.getElementById("budgetTxt").textContent=budgetInfo().budget;
   renderStatus(); renderTabs(); renderNotice();
   const v=document.getElementById("view"); v.replaceChildren();
   if(S.phase==="loading") return;
@@ -436,7 +451,7 @@ function viewResults(){
   if(S.owner) ballots=S.voters.map(v=>v.picks).filter(p=>p.length);
   else if(S.publicBallots) ballots=S.publicBallots;
   else return h("p",{class:"empty"},"Results haven't been shared yet.");
-  const {rows,used}=tally(ballots,S.config,S.sortMode), budget=S.config.budget;
+  const {rows,used,budget,B}=tally(ballots,S.config,S.sortMode);
   const inRows=rows.filter(r=>r.status==="in");
   const done=inRows.filter(r=>r.onchip), todo=inRows.filter(r=>!r.onchip);
   const sumT=a=>a.reduce((t,r)=>t+r.tiles,0);
@@ -445,6 +460,7 @@ function viewResults(){
     h("div",null,h("b",null,ballots.length),h("span",null,"Ballots")),
     h("div",null,h("b",null,inRows.length),h("span",null,"Designs in")),
     h("div",null,h("b",null,`${used} / ${budget}`),h("span",null,"Tiles used")),
+    B.live?h("div",null,h("b",null,`${B.free}`),h("span",null,`Free on ${S.chipInfo.shuttle}`)):null,
     S.chip?h("div",null,h("b",null,`${done.length} · ${sumT(done)} tiles`),h("span",null,"Submitted")):null,
     S.chip?h("div",null,h("b",{style:todo.length?"color:var(--copper)":null},`${todo.length} · ${sumT(todo)} tiles`),h("span",null,"Left to submit")):null));
   const grid=h("div",{class:"tilegrid",role:"img","aria-label":`${used} of ${budget} tiles filled`});
@@ -453,7 +469,7 @@ function viewResults(){
     for(let t=0;t<r.tiles;t++){grid.append(h("span",{class:"on",style:`background:${col};${S.chip&&t===0&&i>0?"box-shadow:-2px 0 0 var(--surface)":""}`,title:BYID[r.id].name+(S.chip?(r.onchip?" (submitted)":" (to submit)"):"")}));k++;}});
   for(;k<budget;k++) grid.append(h("span"));
   wrap.append(h("div",{class:"panel"},h("div",{class:"line"},h("strong",null,"Tile budget"),
-    h("span",{class:"muted",style:"font-size:13px"},S.chip?"Each square is one tile. Dark: already on the chip. Pink: still to submit.":"Each square is one tile; colours alternate per design.")),grid));
+    h("span",{class:"muted",style:"font-size:13px"},S.chip?`Each square is one tile. Dark: already on the chip (${B.chipped}). Pink: still to submit. Grey: free tiles not taken. The budget is the ${B.free} tiles free on the shuttle (${S.chipInfo.tilesUsed} of ${S.chipInfo.tilesTotal} used) plus the ballot designs already on it.`:"Each square is one tile; colours alternate per design.")),grid));
   wrap.append(h("div",{class:"filters"},
     h("span",{class:"muted",style:"font-size:13px"},"Fill order:"),
     h("button",{class:"chip","aria-pressed":String(S.sortMode==="points"),onclick:()=>{S.sortMode="points";render();}},"Total points"),
@@ -461,7 +477,7 @@ function viewResults(){
     S.chip?h("span",{class:"muted",style:"font-size:13px;margin-left:12px"},"Show:"):null,
     S.chip?h("button",{class:"chip","aria-pressed":String(!S.leftOnly),onclick:()=>{S.leftOnly=false;render();}},"All results"):null,
     S.chip?h("button",{class:"chip","aria-pressed":String(S.leftOnly),onclick:()=>{S.leftOnly=true;render();}},`Left to submit (${todo.length})`):null));
-  let shown=rows.filter(r=>r.points>0);
+  let shown=rows.filter(r=>r.points>0||r.status==="in");
   if(!shown.length){ wrap.append(h("p",{class:"empty"},"No votes yet. Results fill in here as ballots are saved.")); return wrap; }
   const leftOnly=S.chip&&S.leftOnly;
   if(leftOnly){ shown=todo; if(!shown.length){ wrap.append(h("p",{class:"empty"},"Everything that won is on the chip. Nothing left to submit.")); return wrap; } }
@@ -473,17 +489,17 @@ function viewResults(){
   const tb=h("tbody");
   shown.forEach((r,i)=>{ const c=BYID[r.id];
     tb.append(h("tr",{class:i===lastIn+1&&lastIn>=0?"cut":null},
-      h("td",{class:"num mono"},rows.filter(x=>x.points>0).indexOf(r)+1),
+      h("td",{class:"num mono"},rows.filter(x=>x.points>0||x.status==="in").indexOf(r)+1),
       h("td",null,h("a",{href:safeUrl(c.chips||c.project||c.github),target:"_blank",rel:"noopener noreferrer",style:"color:inherit;font-weight:600"},c.name),
         h("div",{class:"muted",style:"font-size:12px"},[c.by,...(leftOnly&&c.github?[]:[])].filter(Boolean).join(" · ")),
         leftOnly&&c.github?h("a",{href:safeUrl(c.github),target:"_blank",rel:"noopener noreferrer",style:"font-size:12px;color:var(--teal)"},"GitHub ↗"):null),
       chipCell(r),
       h("td",{class:"num"},r.points),h("td",{class:"num"},r.voters),h("td",{class:"num"},r.tiles),
       h("td",{class:"num muted"},r.ppt.toFixed(1)),h("td",{class:"num muted"},r.cum??""),
-      h("td",null,h("span",{class:"st "+r.status},r.status==="in"?"In":"Doesn't fit")))); });
+      h("td",null,h("span",{class:"st "+r.status},r.onchip&&B.live?"On chip":r.status==="in"?"In":"Doesn't fit")))); });
   wrap.append(h("div",{class:"tablewrap"},h("table",null,
     h("thead",null,h("tr",null,...["#","Design",...(S.chip?["On chip"]:[]),"Points","Voters","Tiles","Pts/tile","Running tiles","Result"].map(t=>h("th",{class:["Design","On chip","Result"].includes(t)?null:"num"},t)))),tb)));
-  wrap.append(h("p",{class:"muted",style:"font-size:13px"},"Designs are taken in order until the budget is full. One that doesn't fit is skipped and the next one is tried. Ties go to the design more people picked, then the smaller one."+(S.chip?` On-chip status is checked against the Tiny Tapeout API every 5 minutes (last check ${new Date(S.chipInfo.checked).toLocaleTimeString()}).`:"")));
+  wrap.append(h("p",{class:"muted",style:"font-size:13px"},(B.live?"Designs already on the chip are in. The rest are taken in order until the free tiles are used up.":"Designs are taken in order until the budget is full.")+" One that doesn't fit is skipped and the next one is tried. Ties go to the design more people picked, then the smaller one."+(S.chip?` On-chip status is checked against the Tiny Tapeout API every 5 minutes (last check ${new Date(S.chipInfo.checked).toLocaleTimeString()}).`:"")));
   return wrap;
 }
 
@@ -493,7 +509,7 @@ function viewAdmin(){
     h("h2",null,"Voting"),
     h("div",{class:"line"},
       h("label",{class:"tog"},h("input",{type:"checkbox",id:"open",checked:S.config.open,onchange:e=>setConfig({open:e.target.checked})}),"Accept ballots"),
-      h("label",{class:"tog"},"Tile budget",h("input",{type:"number",id:"budget",min:"1",max:"1000",value:S.config.budget,onchange:e=>{const n=parseInt(e.target.value,10); if(n>0) setConfig({budget:n});}}))),
+      h("label",{class:"tog",title:"Only used when the shuttle can't be read. Normally the budget is the tiles free on the shuttle."},"Fallback tile budget",h("input",{type:"number",id:"budget",min:"1",max:"1000",value:S.config.budget,onchange:e=>{const n=parseInt(e.target.value,10); if(n>0) setConfig({budget:n});}}))),
     h("div",{class:"line"},
       h("button",{class:S.config.revealed?"btn":"btn primary",onclick:()=>setConfig({revealed:!S.config.revealed})},S.config.revealed?"Hide results from voters":"Share results with voters"),
       h("span",{class:"muted",style:"font-size:13px"},S.config.revealed?"Everyone with the site address can see the live totals, but not who voted for what.":"Voters only see their own ballot until you share."))));
