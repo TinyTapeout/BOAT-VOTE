@@ -81,6 +81,7 @@ function route_(b) {
       return { name: v.name, picks: v.picks };
     }
     case 'ballot': return saveBallot_(b.v, b.picks);
+    case 'shuttle': return shuttle_();
     case 'results': {
       if (!config_().revealed) fail_(403, "Results haven't been shared yet");
       return { ballots: voters_().map(v => v.picks).filter(p => p.length) };
@@ -146,6 +147,39 @@ function safeEqual_(a, b) {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+
+/* ---------- what's already on the shuttle ---------- */
+
+const SHUTTLE = 'ttboat26';
+const STATS_URL = 'https://app.tinytapeout.com/api/shuttles/submission-stats';
+
+/**
+ * The top modules already submitted to the BOAT shuttle. The Tiny Tapeout API
+ * can't be called from a browser on another site, so the script fetches it and
+ * keeps only this shuttle's entries, cached for 5 minutes.
+ */
+function shuttle_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('shuttle');
+  if (hit) return JSON.parse(hit);
+  const res = UrlFetchApp.fetch(STATS_URL, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) fail_(502, "Couldn't reach the Tiny Tapeout API");
+  let data;
+  try { data = JSON.parse(res.getContentText()); } catch (e) { fail_(502, 'The Tiny Tapeout API sent an unreadable reply'); }
+  const sh = (data.shuttles || []).find(s => s.slug === SHUTTLE);
+  if (!sh) fail_(502, 'Shuttle ' + SHUTTLE + ' not found in the Tiny Tapeout API');
+  const out = {
+    shuttle: SHUTTLE,
+    tilesUsed: sh.tiles_used,
+    tilesTotal: sh.tiles_total,
+    checked: new Date().toISOString(),
+    projects: (data.submissions || [])
+      .filter(p => p.shuttle_id === sh.id)
+      .map(p => ({ module: String(p.top_module), tiles: p.tile_count })),
+  };
+  cache.put('shuttle', JSON.stringify(out), 300);
+  return out;
 }
 
 /* ---------- candidates (optional check against the published list) ---------- */

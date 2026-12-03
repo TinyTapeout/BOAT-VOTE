@@ -149,6 +149,8 @@ label.tog{display:inline-flex;gap:8px;align-items:center;font-size:14px;cursor:p
 .linkbox code{font-family:var(--mono);overflow-wrap:anywhere;min-width:0;flex:1 1 240px;user-select:all}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .card .links{display:flex;flex-wrap:wrap;gap:4px 12px;min-width:0}
+.onchip{font-size:12px;font-weight:600;background:var(--teal-soft);color:var(--teal);border-radius:4px;padding:3px 7px}
+.st.onchip{background:var(--teal-soft);color:var(--teal)}
 </style>
 </head>
 <body>
@@ -187,6 +189,7 @@ const S = {
   config:{open:true,revealed:false,budget:69,nogo:[]},
   picks:[], saved:[], saveState:"", saveErr:false, saving:false,
   voters:[], publicBallots:null, newLink:null, confirmRemove:null,
+  chip:null, chipInfo:null, chipAt:0,
   tab:"ballot", filter:"all", q:"", sortMode:"points",
 };
 
@@ -207,6 +210,7 @@ function lsSet(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setIte
 const nogoSet = ()=>new Set(S.config.nogo||[]);
 const ballotCands = ()=>CANDIDATES.filter(c=>!nogoSet().has(c.id));
 function tilesIcon(n){ const i=h("i"); for(let k=0;k<Math.min(n,16);k++) i.append(h("b")); return h("span",{class:"tiles",title:n+" tiles"},i,`${n} tile${n>1?"s":""}`); }
+const onChip=c=>!!(S.chip&&c&&(c.modules||[]).some(m=>S.chip.has(String(m).toLowerCase())));
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const safeUrl=u=>/^https:\/\//.test(u)?u:"#";
 const voterLink=t=>location.origin+location.pathname+"?v="+encodeURIComponent(t);
@@ -234,13 +238,14 @@ function tally(ballotList, cfg, mode){
     (picks||[]).filter(id=>BYID[id]&&!no.has(id)).slice(0,MAXPICKS).forEach((id,i)=>{
       pts[id]=(pts[id]||0)+(MAXPICKS-i); cnt[id]=(cnt[id]||0)+1; });
   }
-  let rows=CANDIDATES.filter(c=>!no.has(c.id)).map(c=>({id:c.id,points:pts[c.id]||0,voters:cnt[c.id]||0,tiles:c.tiles,ppt:(pts[c.id]||0)/c.tiles}));
+  let rows=CANDIDATES.filter(c=>!no.has(c.id)).map(c=>({id:c.id,points:pts[c.id]||0,voters:cnt[c.id]||0,tiles:c.tiles,ppt:(pts[c.id]||0)/c.tiles,onchip:onChip(c)}));
   rows.sort((a,b)=> mode==="ppt"
     ? (b.ppt-a.ppt)||(b.points-a.points)||(b.voters-a.voters)
     : (b.points-a.points)||(b.voters-a.voters)||(a.tiles-b.tiles));
   let used=0;
   for(const r of rows){
     if(r.points===0){r.status="none";continue;}
+    if(r.onchip){r.status="onchip";continue;}
     if(used+r.tiles<=cfg.budget){r.status="in";used+=r.tiles;r.cum=used;} else r.status="nofit";
   }
   return {rows,used};
@@ -271,7 +276,15 @@ async function boot(){
   }
   S.phase="ready";
   await refreshResults(); render();
+  loadShuttle();
   setInterval(poll,S.owner?15000:30000);
+}
+async function loadShuttle(){
+  try{
+    const r=await api("shuttle");
+    S.chip=new Set(r.projects.map(p=>String(p.module).toLowerCase())); S.chipInfo=r; S.chipAt=Date.now();
+  }catch(e){ /* older script without the shuttle action, or the API is down: hide the column */ }
+  render();
 }
 async function refreshAdmin(){ const a=await api("admin"); S.config=a.config; S.voters=a.voters; }
 async function refreshResults(){
@@ -280,6 +293,7 @@ async function refreshResults(){
 }
 async function poll(){
   if(document.hidden) return;
+  if(Date.now()-S.chipAt>300000) loadShuttle();
   try{
     if(S.owner) await refreshAdmin();
     else { S.config=(await api("public")).config; await refreshResults(); }
@@ -334,6 +348,7 @@ function renderStatus(){
   el.append(h("span",{class:"pill "+(S.config.open?"open":"closed")},h("span",{class:"dot"}),S.config.open?"Voting open":"Voting closed"));
   el.append(h("span",{class:"pill"},`${ballotCands().length} candidates`));
   if(S.owner) el.append(h("span",{class:"pill"},`${S.voters.filter(v=>v.picks.length).length} of ${S.voters.length} voted`));
+  if(S.chip) el.append(h("span",{class:"pill",title:`Checked ${new Date(S.chipInfo.checked).toLocaleTimeString()} from the Tiny Tapeout API`},`${CANDIDATES.filter(onChip).length} already on the chip`));
   if(S.config.revealed) el.append(h("span",{class:"pill"},"Results shared"));
   if(S.voterName) el.append(h("span",{class:"pill"},"Voting as "+S.voterName));
 }
@@ -378,6 +393,7 @@ function card(c){
     c.by?h("div",{class:"by"},c.by):null,
     h("div",{class:"why"},c.why),
     c.flag?h("div",{class:"flag"},c.flag):null,
+    onChip(c)?h("div",{class:"onchip"},"Already on the BOAT chip"):null,
     h("div",{class:"actions"},
       h("span",{class:"links"},
         c.chips?h("a",{href:safeUrl(c.chips),target:"_blank",rel:"noopener noreferrer"},"Chip page ↗"):null,
@@ -443,12 +459,13 @@ function viewResults(){
     tb.append(h("tr",{class:i===lastIn+1&&lastIn>=0?"cut":null},
       h("td",{class:"num mono"},i+1),
       h("td",null,h("a",{href:safeUrl(c.chips||c.project||c.github),target:"_blank",rel:"noopener noreferrer",style:"color:inherit;font-weight:600"},c.name),h("div",{class:"muted",style:"font-size:12px"},c.by)),
+      S.chip?h("td",null,r.onchip?h("span",{class:"st onchip"},"On chip"):h("span",{class:"muted"},"No")):null,
       h("td",{class:"num"},r.points),h("td",{class:"num"},r.voters),h("td",{class:"num"},r.tiles),
       h("td",{class:"num muted"},r.ppt.toFixed(1)),h("td",{class:"num muted"},r.cum??""),
-      h("td",null,h("span",{class:"st "+r.status},r.status==="in"?"In":"Doesn't fit")))); });
+      h("td",null,h("span",{class:"st "+r.status},r.status==="in"?"In":r.status==="onchip"?"Already in":"Doesn't fit")))); });
   wrap.append(h("div",{class:"tablewrap"},h("table",null,
-    h("thead",null,h("tr",null,...["#","Design","Points","Voters","Tiles","Pts/tile","Running tiles","Result"].map((t,i)=>h("th",{class:i===1||i===7?null:"num"},t)))),tb)));
-  wrap.append(h("p",{class:"muted",style:"font-size:13px"},"Designs are taken in order until the budget is full. One that doesn't fit is skipped and the next one is tried. Ties go to the design more people picked, then the smaller one."));
+    h("thead",null,h("tr",null,...["#","Design",...(S.chip?["On chip"]:[]),"Points","Voters","Tiles","Pts/tile","Running tiles","Result"].map(t=>h("th",{class:["Design","On chip","Result"].includes(t)?null:"num"},t)))),tb)));
+  wrap.append(h("p",{class:"muted",style:"font-size:13px"},"Designs are taken in order until the budget is full. One that doesn't fit is skipped and the next one is tried. Ties go to the design more people picked, then the smaller one."+(S.chip?" Designs already on the chip don't use the budget.":"")));
   return wrap;
 }
 
@@ -488,7 +505,7 @@ function viewAdmin(){
   const no=nogoSet(), gl=h("div",{class:"gonogo"});
   CANDIDATES.forEach(c=>{ const isNo=no.has(c.id);
     gl.append(h("div",{class:"r"},
-      h("div",{style:"min-width:0"},h("div",{style:"font-weight:600"},c.name),h("div",{class:"muted",style:"font-size:12px"},[c.by,c.flag].filter(Boolean).join(" · "))),
+      h("div",{style:"min-width:0"},h("div",{style:"font-weight:600"},c.name),h("div",{class:"muted",style:"font-size:12px"},[c.by,onChip(c)?"already on the chip":null,c.flag].filter(Boolean).join(" · "))),
       tilesIcon(c.tiles),
       h("div",{class:"seg",role:"group","aria-label":`Go or no-go for ${c.name}`},
         h("button",{class:"go","aria-pressed":String(!isNo),onclick:()=>{if(isNo) setConfig({nogo:(S.config.nogo||[]).filter(x=>x!==c.id)});}},"Go"),
